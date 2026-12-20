@@ -2,31 +2,26 @@ using UnityEngine;
 
 public static class SharedVariables
 {
-    [Header("ячейки")]
-        [Tooltip("нужна для генерации, расчета длины шага, и для расчёта падения камней")] public static float sellSize = 1f; 
-        [Tooltip("Высота карты")] public static int gridHeight = 10;
-        [Tooltip("Ширина карты")] public static int gridWidth = 10;
-
-        [Tooltip("Примерное время за которое ячейка удалится")] public static float timeToDeleteFloor = 1f;
-        [Tooltip("количество шагов за которые прозрачность упадет до нуля, и удалится объект")] public static int oppSteps = 10;
-
-
-    [Header("Настройки уровня")]
-        public static int stonesCount = 5;
-        public static int heartsCount = 5;
-
-    [Header("камни")]
-        [Tooltip("Примерное время до падения камня")]public static float timeToStoneFall = 1f;
+    // настройки уровня
+        public static float sellSize = 1f;//влияет на scale, длину шага и еще чота 
+        public static int gridHeight = 10;//ячейки в высоту
+        public static int gridWidth = 10; //ячейки в ширину
+        public static float timeToDeleteFloor = 1f; //время на удаление пола
+        public static int oppSteps = 10; //плавность удаление пола
 
 
-    [Header("игрок")]
-        [Tooltip("Имя игрока")] public static string PlayerName;
-        [Tooltip("Скорость игрока")] public static float playerSpeed = 5f;
+    //настройки сложности
+        public static int stonesCount = 5;//количество камней
+        public static int heartsCount = 5;//количество сердец
+        public static float timeToStoneFall = 1f; //время до падения камня
 
-    [Header("Общее")]
+    //раздел с игроком
+        public static string PlayerName; //имя игрока
+        public static float playerSpeed = 5f;//скорость игрока
+    
+    // Слои
         public static LayerMask floorLayer;
         public static LayerMask stoneLayer;
-
-        public static float LastTime;
+        public static float LastTime;//рудимент как по мне
 
 }

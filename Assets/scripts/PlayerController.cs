@@ -1,20 +1,21 @@
 ﻿using System.Collections;
 using Unity.Mathematics;
 using UnityEngine;
-using UnityEngine.UI;
+// using UnityEngine.UI;
+using TMPro;
 
 
 
-public class playerMove : MonoBehaviour
+public class playerController : MonoBehaviour
 {
-    private SceneLoader Loader;
+    private TextMeshProUGUI _timer;
     [SerializeField] private float moveSpeed;
     [SerializeField] private Transform movePoint;         // Вспомогательная точка-таргет
     private LayerMask obstaclesLayer;    // Слои объектов, через которые нельзя пройти
     private LayerMask floorLayer;  
 
     private bool isMoving = false;
-    private bool hasFallen = false; 
+    private bool firstStep = false; 
     private float tileSize; 
 
     private void Start()
@@ -26,6 +27,11 @@ public class playerMove : MonoBehaviour
 
         movePoint.parent = null;
         movePoint.position = transform.position;
+
+        GameObject timer = GameObject.Find("Timer");
+        _timer = timer.GetComponent<TextMeshProUGUI>();
+
+        GameManager.ResetReason();
     }
 
     private void Update()
@@ -34,10 +40,9 @@ public class playerMove : MonoBehaviour
 
         if (Vector3.Distance(transform.position, movePoint.position) <= 0.05f && !isMoving)
         {
-            if (!IsOnFloor(transform.position) && !hasFallen)
+            if (!IsOnFloor(transform.position))
             {
-                hasFallen = true;
-                PlayerFail();
+                GameManager.FallPlayer();
                 return;
             }
 
@@ -49,13 +54,25 @@ public class playerMove : MonoBehaviour
             {
                 Vector3 targetPosition = movePoint.position + new Vector3(inputX * tileSize, inputY * tileSize, 0f);
                 if (!IsObstacleAt(targetPosition))
-                {
                     StartCoroutine(MoveToGrid(targetPosition));
-                }
+
+
+                if (firstStep)
+                    StartCoroutine(StartTimer());
+
             }
         }
     }
-
+    private IEnumerator StartTimer()
+    {
+        firstStep = false;
+        int seconds = 0;
+        while (true)
+        {
+            yield return new WaitForSeconds(1f);
+            _timer.text = GameManager.FormatTime(++seconds);
+        }
+    }
     private IEnumerator MoveToGrid(Vector3 targetPos)
     {
         isMoving = true;
@@ -82,12 +99,8 @@ public class playerMove : MonoBehaviour
     {
         if (collision.CompareTag("Stone"))
         {
-            PlayerFail();
+            GameManager.SmashPlayer();
         }
     }
 
-    public void PlayerFail()
-    {
-        Loader.FadeToScene("");
-    }
 }

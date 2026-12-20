@@ -30,7 +30,7 @@ public class Stone : MonoBehaviour
                 rb.bodyType = RigidbodyType2D.Dynamic;
                 yield return new WaitForSeconds(2f);
                 Destroy(gameObject);
-            }   
+            }   //сделать их падающими на ближайшую клетку внизу
         }
     }
 

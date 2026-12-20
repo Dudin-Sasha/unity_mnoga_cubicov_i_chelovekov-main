@@ -4,26 +4,44 @@ using UnityEngine.UI;
 
 public class ResultScreenController : MonoBehaviour
 {
-    public bool victory;
+    // public bool victory;
+    public TMP_Text label;
     public TMP_Text messageText;
     public TMP_Text timeText;
+    private string playerName = SharedVariables.PlayerName;
+    private string cause = GameManager.causeOfDeath;
+
     void Start()
     {
-        if (victory)
+        switch (cause)
         {
-            messageText.text = $"{SharedVariables.PlayerName.ToUpperInvariant()}, Вы победили!";
-            timeText.text = FormatTime(SharedVariables.LastTime);
-        }
-        else
-        {
-            messageText.text = "Вы проиграли!";
-            timeText.gameObject.SetActive(false);
+            case("stone"):
+                timeText.gameObject.SetActive(false);
+                ScreenChanger("Поражение","Цеза-а-а-арь! 😭😭",Color.red);
+                break;
+            case ("fall"):
+            {
+                timeText.gameObject.SetActive(false);
+                ScreenChanger("Поражение", $"{playerName}, это не так-то не спарта", Color.red);
+                break;
+            }
+            default:
+                    string time = timeText.text = GameManager.FormatTime(SharedVariables.LastTime);
+                    ScreenChanger("Победа",
+                    $"Поздравляю {playerName}, неплохой забег", Color.green);
+                    // SaveResult(playerName,time); перенесу в геймМенеджер
+                    break;
         }
     }
 
-    public static string FormatTime(float t)
+
+    private void ScreenChanger(string Label, string text, Color textColor)
     {
-        int s = Mathf.FloorToInt(t);
-        return $"{s / 60:00}:{s % 60:00}";
+
+        messageText.text = text;
+        messageText.color = textColor;
+        timeText.gameObject.SetActive(false);
     }
+
+
 }
