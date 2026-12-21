@@ -10,18 +10,32 @@ public static class GameManager{
     public static void FallPlayer()
     {
         causeOfDeath = "fall";
-    
+        toScene();
     }
 
     public static void SmashPlayer()
     {
         causeOfDeath = "stone";
+        toScene();
     }
 
     public static void WinPlayer(string time)
     {
         causeOfDeath = "none";
+        SharedVariables.LastTime = time;
         SaveResult(time);
+        toScene();
+    }
+    
+    public static void NoPathPlayer()
+    {
+        causeOfDeath = "NoPath";
+        toScene();
+    }
+
+    private static void toScene()
+    {
+        SceneLoader.Instance.FadeToScene("EndScreen");
     }
 
     private static void SaveResult(string time)
@@ -33,7 +47,5 @@ public static class GameManager{
     {
         int s = Mathf.FloorToInt(t);
         return $"{s / 60:00}:{s % 60:00}";
-    }
-
-    
+    }    
 }

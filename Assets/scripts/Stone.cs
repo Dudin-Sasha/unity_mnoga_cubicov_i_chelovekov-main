@@ -3,41 +3,70 @@ using UnityEngine;
 
 public class Stone : MonoBehaviour
 {
-    private float timeToFall;
-    private Rigidbody2D rb;
-    private LayerMask floorLayer;
-    private Vector2 floorPos;
-    void Start()
-    {
-        timeToFall = SharedVariables.timeToStoneFall;
-        floorLayer = SharedVariables.floorLayer;
-        rb = GetComponent<Rigidbody2D>();
+    [Header("Настройки сетки и движения")]
+    [Tooltip("Размер одной клетки в юнитах (обычно 1)")]
+    private float gridSize;
+    private float fallSpeed = 6f;
+    private float fallDelay = 0.15f;
+    private LayerMask obstacleLayers;
 
-        floorPos = transform.position;
-        floorPos.y-=SharedVariables.sellSize;
+    private bool isFalling = false;
 
-
-        StartCoroutine(DeleteFloor());
+    private void Start() {
+        gridSize = SharedVariables.сellSize;
+        obstacleLayers = SharedVariables.floorLayer;
     }
-
-    IEnumerator DeleteFloor()
+    private void FixedUpdate()
     {
-        while (true)
+        if (isFalling) return;
+        if (IsCellBelowEmpty())
         {
-            yield return new WaitForSeconds(timeToFall);
-            if (!IsFloorDown())
-            {
-                rb.bodyType = RigidbodyType2D.Dynamic;
-                yield return new WaitForSeconds(2f);
-                Destroy(gameObject);
-            }   //сделать их падающими на ближайшую клетку внизу
+            StartCoroutine(FallRoutine());
         }
     }
 
+    private bool IsCellBelowEmpty()
+    { 
+        Vector2 targetCellCenter = (Vector2)transform.position + Vector2.down * gridSize;
+        Collider2D hit = Physics2D.OverlapCircle(targetCellCenter, 0.2f, obstacleLayers);
+        return hit == null;
+    }
 
-
-    private bool IsFloorDown()
+    private IEnumerator FallRoutine()
     {
-        return Physics2D.OverlapPoint(floorPos, floorLayer) != null;
+        isFalling = true;
+        yield return new WaitForSeconds(fallDelay);
+
+        while (IsCellBelowEmpty())
+        {
+            Vector3 startPos = transform.position;
+            Vector3 endPos = startPos + Vector3.down * gridSize;
+            float t = 0f;
+            while (t < 1f)
+            {
+                t += Time.deltaTime * (fallSpeed / gridSize);
+                transform.position = Vector3.Lerp(startPos, endPos, t);
+                yield return null;
+                // break;
+            }
+        }
+        Vector3 startPos2 = transform.position;
+        Vector3 endPos2 = startPos2 + Vector3.down * gridSize;
+        float t2 = 0f;
+        while (t2 < 1f)
+        {
+            t2 += Time.deltaTime * (fallSpeed / gridSize);
+            transform.position = Vector3.Lerp(startPos2, endPos2, t2);
+            yield return null;
+        }
+        isFalling = false;
+    }
+
+
+    private void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.red;
+        Vector2 checkPos = (Vector2)transform.position + Vector2.down * gridSize;
+        Gizmos.DrawWireSphere(checkPos, 0.2f);
     }
 }

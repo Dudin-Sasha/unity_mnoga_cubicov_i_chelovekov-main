@@ -2,26 +2,47 @@ using UnityEngine;
 
 public static class SharedVariables
 {
-    // настройки уровня
-        public static float sellSize = 1f;//влияет на scale, длину шага и еще чота 
-        public static int gridHeight = 10;//ячейки в высоту
-        public static int gridWidth = 10; //ячейки в ширину
-        public static float timeToDeleteFloor = 1f; //время на удаление пола
-        public static int oppSteps = 10; //плавность удаление пола
+    private static GameSettings _settings;
 
+    // Автоматически загружает настройки из папки Resources при первом обращении
+    public static GameSettings Settings
+    {
+        get
+        {
+            if (_settings == null)
+            {
+                _settings = Resources.Load<GameSettings>("Settings");
+                if (_settings == null)
+                {
+                    Debug.LogError("Не найден файл Settings в папке Resources!");
+                }
+            }
+            return _settings;
+        }
+        // Позволяет на лету подменять настройки (например, при выборе сложности в меню)
+        set => _settings = value;
+    }
 
-    //настройки сложности
-        public static int stonesCount = 5;//количество камней
-        public static int heartsCount = 5;//количество сердец
-        public static float timeToStoneFall = 1f; //время до падения камня
+    // Настройки уровня (читаются из ScriptableObject)
+    public static float сellSize => Settings.cellSize;
+    public static int gridHeight => Settings.gridHeight;
+    public static int gridWidth => Settings.gridWidth;
+    public static float timeToDeleteFloor => Settings.timeToDeleteFloor;
+    public static int oppSteps => Settings.oppSteps;
 
-    //раздел с игроком
-        public static string PlayerName; //имя игрока
-        public static float playerSpeed = 5f;//скорость игрока
-    
+    // Настройки сложности
+    public static int stonesCount => Settings.stonesCount;
+    public static int heartsCount => Settings.heartsCount;
+    public static float timeToStoneFall => Settings.timeToStoneFall;
+
+    // Настройки игрока
+    public static float playerSpeed => Settings.playerSpeed;
+
     // Слои
-        public static LayerMask floorLayer;
-        public static LayerMask stoneLayer;
-        public static float LastTime;//рудимент как по мне
+    public static LayerMask floorLayer => Settings.floorLayer;
+    public static LayerMask stoneLayer => Settings.stoneLayer;
 
+    // Динамические данные текущей сессии (их лучше оставить в памяти, а не в ассете)
+    public static string PlayerName;
+    public static string LastTime;
 }
