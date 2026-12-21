@@ -149,6 +149,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   targetButton: {fileID: 1565287849}
+  nameField: {fileID: 0}
 --- !u!4 &40151400
 Transform:
   m_ObjectHideFlags: 0
@@ -1164,7 +1165,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: LIFESAVER2
+  m_text: Grid Heart
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 194cef5f31cb4c14b85ae49c5cb458a0, type: 2}
   m_sharedMaterial: {fileID: -4633461901742509284, guid: 194cef5f31cb4c14b85ae49c5cb458a0, type: 2}

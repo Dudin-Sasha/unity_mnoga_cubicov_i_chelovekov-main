@@ -9,56 +9,52 @@ public class SceneLoader : MonoBehaviour
     [SerializeField] private CanvasGroup fadeCanvasGroup;
     [SerializeField] private float fadeDuration = 0.5f;
 
+    private bool isTransitioning;
+
     private void Awake()
     {
-        if (Instance == null)
-        {
-            Instance = this;
-            DontDestroyOnLoad(gameObject);
-        }
-        else
+        if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
+            return;
         }
+
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
     }
 
     // Вызывайте этот метод для перехода на новую сцену
     public void FadeToScene(string sceneName)
     {
+        if (isTransitioning) return;
         StartCoroutine(FadeOutAndLoad(sceneName));
     }
 
     private IEnumerator FadeOutAndLoad(string sceneName)
     {
+        isTransitioning = true;
+
         // Блокируем нажатия во время перехода
         fadeCanvasGroup.blocksRaycasts = true;
 
-        // Плавное затемнение (от 0 до 1)
-        yield return StartCoroutine(Fade(1f));
-
-        // Асинхронная загрузка новой сцены
-        AsyncOperation asyncLoad = SceneManager.LoadSceneAsync(sceneName);
-        while (!asyncLoad.isDone)
-        {
-            yield return null;
-        }
-
-        // Плавное осветление (от 1 до 0)
-        yield return StartCoroutine(Fade(0f));
+        yield return Fade(1f);
+        yield return SceneManager.LoadSceneAsync(sceneName);
+        yield return Fade(0f);
 
         // Возвращаем возможность нажимать на кнопки
         fadeCanvasGroup.blocksRaycasts = false;
+        isTransitioning = false;
     }
 
     private IEnumerator Fade(float targetAlpha)
     {
         float startAlpha = fadeCanvasGroup.alpha;
-        float time = 0f;
+        float elapsed = 0f;
 
-        while (time < fadeDuration)
+        while (elapsed < fadeDuration)
         {
-            time += Time.deltaTime;
-            fadeCanvasGroup.alpha = Mathf.Lerp(startAlpha, targetAlpha, time / fadeDuration);
+            elapsed += Time.unscaledDeltaTime;
+            fadeCanvasGroup.alpha = Mathf.Lerp(startAlpha, targetAlpha, Mathf.Clamp01(elapsed / fadeDuration));
             yield return null;
         }
 

@@ -4,7 +4,7 @@ using Random = UnityEngine.Random;
 
 public class LevelGenerator : MonoBehaviour
 {
-    public static LevelGenerator Instance; // Для доступа из скрипта плитки/игрока
+    public static LevelGenerator Instance { get; private set; }
 
     [Header("Настройки сетки")]
     public GameObject floorPrefab;
@@ -12,101 +12,114 @@ public class LevelGenerator : MonoBehaviour
     public GameObject StonePrefab;
     public GameObject Player;
 
-    [Tooltip("Левый нижний угол")] 
+    [Tooltip("Позиция центра клетки (0, 0)")]
     public Vector2 FirstPosition;
-    private int gridY;
-    private int gridX;
-    private float tileSize; 
-    [SerializeField] private int stones;
-    [SerializeField] private int hearts;
 
-    // Сетка проходимости: true — по клетке можно идти, false — там камень или пол уже исчез
+    private static readonly Vector2Int[] Directions =
+    {
+        Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right
+    };
+
+    private int gridWidth;
+    private int gridHeight;
+    private float tileSize;
     private bool[,] walkableGrid;
-    // Список всех активных сердец на уровне
-    private List<GameObject> activeHearts = new List<GameObject>();
+    private readonly List<GameObject> activeHearts = new();
+    private Transform levelRoot;
+
+    public int HeartsCount { get; private set; }
 
     private void Awake()
     {
         Instance = this;
     }
 
-    void Start()
+    private void OnDestroy()
     {
-        gridX = SharedVariables.gridWidth;
-        gridY = SharedVariables.gridHeight;
-        tileSize = SharedVariables.сellSize;
-        stones = SharedVariables.stonesCount;
-        hearts = SharedVariables.heartsCount;
+        if (Instance == this) Instance = null;
+    }
 
-        walkableGrid = new bool[gridX, gridY];
+    private void Start()
+    {
+        gridWidth = SharedVariables.gridWidth;
+        gridHeight = SharedVariables.gridHeight;
+        tileSize = SharedVariables.cellSize;
 
-        MoveTo((float)gridX / 2f, (float)gridY / 2f, GameObject.Find("Main Camera"));
+        levelRoot = new GameObject("GeneratedLevel").transform;
+        walkableGrid = new bool[gridWidth, gridHeight];
+
+        CenterCamera();
         GenerateGrid();
-        GenerateObj();
+        GenerateObjects();
         GenerateAt(0, 0, Player);
     }
 
-    void GenerateGrid()
+    private void CenterCamera()
     {
-        for (int x = 0; x < gridX; x++)
+        Camera cam = Camera.main;
+        if (cam == null) return;
+
+        cam.transform.position = new Vector3(
+            FirstPosition.x + (gridWidth - 1) * tileSize * 0.5f,
+            FirstPosition.y + (gridHeight - 1) * tileSize * 0.5f,
+            cam.transform.position.z);
+    }
+
+    private void GenerateGrid()
+    {
+        for (int x = 0; x < gridWidth; x++)
         {
-            for (int y = 0; y < gridY; y++)
+            for (int y = 0; y < gridHeight; y++)
             {
                 GenerateAt(x, y, floorPrefab);
-                walkableGrid[x, y] = true; // Изначально весь пол целый
+                walkableGrid[x, y] = true;
             }
         }
     }
 
-    void GenerateObj()
+    private void GenerateObjects()
     {
-        List<Vector2Int> heartPositions = new List<Vector2Int>();
-        HashSet<Vector2Int> stonePositions = new HashSet<Vector2Int>();
+        int totalCells = gridWidth * gridHeight;
+        int heartsToPlace = Mathf.Clamp(SharedVariables.heartsCount, 0, Mathf.Max(0, totalCells - 1));
+        int stonesToPlace = Mathf.Clamp(SharedVariables.stonesCount, 0, Mathf.Max(0, totalCells - 1 - heartsToPlace));
+        int stonesMinY = gridHeight > 1 ? 1 : 0;
 
-        bool isValidLevel = false;
-        int generationAttempts = 0;
+        HashSet<Vector2Int> heartPositions = new();
+        HashSet<Vector2Int> stonePositions = new();
 
-        while (!isValidLevel && generationAttempts < 100)
+        for (int attempt = 0; attempt < 100; attempt++)
         {
-            generationAttempts++;
             heartPositions.Clear();
             stonePositions.Clear();
 
-            HashSet<Vector2Int> occupied = new HashSet<Vector2Int>
-            {
-                new Vector2Int(0, 0)
-            };
+            HashSet<Vector2Int> occupied = new() { Vector2Int.zero };
+            PlaceRandom(heartPositions, heartsToPlace, occupied, 0);
+            PlaceRandom(stonePositions, stonesToPlace, occupied, stonesMinY);
 
-            int safety = 0;
-            while (heartPositions.Count < hearts && safety < 1000)
-            {
-                safety++;
-                Vector2Int pos = new Vector2Int(Random.Range(0, gridX), Random.Range(0, gridY));
-                if (occupied.Add(pos)) heartPositions.Add(pos);
-            }
-
-            safety = 0;
-            while (stonePositions.Count < stones && safety < 1000)
-            {
-                safety++;
-                Vector2Int pos = new Vector2Int(Random.Range(0, gridX), Random.Range(1, gridY));
-                if (occupied.Add(pos)) stonePositions.Add(pos);
-            }
-
-            isValidLevel = IsInitialLevelSolvable(heartPositions, stonePositions);
+            if (IsSolvable(heartPositions, stonePositions)) break;
         }
 
+        HeartsCount = heartPositions.Count;
         activeHearts.Clear();
         foreach (Vector2Int pos in heartPositions)
         {
-            GameObject heartObj = GenerateAt(pos.x, pos.y, heartsPrefab);
-            activeHearts.Add(heartObj);
+            activeHearts.Add(GenerateAt(pos.x, pos.y, heartsPrefab));
         }
 
         foreach (Vector2Int pos in stonePositions)
         {
             GenerateAt(pos.x, pos.y, StonePrefab);
-            walkableGrid[pos.x, pos.y] = false; // Помечаем камни как непроходимые
+            walkableGrid[pos.x, pos.y] = false;
+        }
+    }
+
+    private void PlaceRandom(HashSet<Vector2Int> target, int count, HashSet<Vector2Int> occupied, int minY)
+    {
+        int attempts = 0;
+        while (target.Count < count && attempts++ < 1000)
+        {
+            Vector2Int pos = new Vector2Int(Random.Range(0, gridWidth), Random.Range(minY, gridHeight));
+            if (occupied.Add(pos)) target.Add(pos);
         }
     }
 
@@ -119,120 +132,95 @@ public class LevelGenerator : MonoBehaviour
     }
 
     // Вызывается в момент, когда игрок наступил на плитку (она начинает исчезать)
-    public void OnTileStepped(Vector3 tileWorldPos, Vector3 playerWorldPos)
+    public void OnTileStepped(Vector3 worldPos)
     {
-        Vector2Int tileCoord = WorldToGrid(tileWorldPos);
-        
-        // Помечаем плитку как недоступную для повторного прохода
+        Vector2Int tileCoord = WorldToGrid(worldPos);
         if (IsInsideGrid(tileCoord))
         {
             walkableGrid[tileCoord.x, tileCoord.y] = false;
         }
 
-        // Проверяем, остались ли пути ко всем несобранным сердцам
-        if (!CanReachAllRemainingHearts(playerWorldPos))
-        {
-            GameManager.NoPathPlayer();
-        }
-    }
+        activeHearts.RemoveAll(heart => heart == null);
+        if (activeHearts.Count == 0) return;
 
-    private bool CanReachAllRemainingHearts(Vector3 playerWorldPos)
-    {
-        // Удаляем из списка уже собранные (уничтоженные) сердца
-        activeHearts.RemoveAll(h => h == null);
+        HashSet<Vector2Int> reachable = ReachableFrom(tileCoord, pos => !walkableGrid[pos.x, pos.y]);
 
-        // Если все сердца уже собраны — уровень пройден
-        if (activeHearts.Count == 0) return true;
-
-        Vector2Int start = WorldToGrid(playerWorldPos);
-        HashSet<Vector2Int> visited = new HashSet<Vector2Int>();
-        Queue<Vector2Int> queue = new Queue<Vector2Int>();
-
-        queue.Enqueue(start);
-        visited.Add(start);
-
-        Vector2Int[] directions = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
-
-        while (queue.Count > 0)
-        {
-            Vector2Int current = queue.Dequeue();
-
-            foreach (Vector2Int dir in directions)
-            {
-                Vector2Int next = current + dir;
-
-                if (!IsInsideGrid(next) || visited.Contains(next))
-                    continue;
-
-                // Проверяем, цела ли плитка и нет ли там камня
-                if (!walkableGrid[next.x, next.y])
-                    continue;
-
-                visited.Add(next);
-                queue.Enqueue(next);
-            }
-        }
-
-        // Проверяем, можно ли дойти до КАЖДОГО оставшегося сердца
         foreach (GameObject heart in activeHearts)
         {
-            Vector2Int heartCoord = WorldToGrid(heart.transform.position);
-            if (!visited.Contains(heartCoord))
+            if (!reachable.Contains(WorldToGrid(heart.transform.position)))
             {
-                return false; // Одно из сердец отрезано!
+                GameManager.NoPathPlayer();
+                return;
             }
         }
+    }
 
+    // Камень упал из одной клетки в другую — обновляем проходимость
+    public void OnStoneMoved(Vector2Int from, Vector2Int to)
+    {
+        if (IsInsideGrid(from) && Physics2D.OverlapPoint(GridToWorld(from), SharedVariables.floorLayer) != null)
+        {
+            walkableGrid[from.x, from.y] = true;
+        }
+
+        if (IsInsideGrid(to))
+        {
+            walkableGrid[to.x, to.y] = false;
+        }
+    }
+
+    public bool IsInsideGrid(Vector2Int coord)
+    {
+        return coord.x >= 0 && coord.x < gridWidth && coord.y >= 0 && coord.y < gridHeight;
+    }
+
+    private bool IsSolvable(HashSet<Vector2Int> heartPositions, HashSet<Vector2Int> stonePositions)
+    {
+        HashSet<Vector2Int> reachable = ReachableFrom(Vector2Int.zero, pos => stonePositions.Contains(pos));
+
+        foreach (Vector2Int heart in heartPositions)
+        {
+            if (!reachable.Contains(heart)) return false;
+        }
         return true;
     }
 
-    private bool IsInsideGrid(Vector2Int coord)
+    private HashSet<Vector2Int> ReachableFrom(Vector2Int start, System.Func<Vector2Int, bool> isBlocked)
     {
-        return coord.x >= 0 && coord.x < gridX && coord.y >= 0 && coord.y < gridY;
-    }
+        HashSet<Vector2Int> visited = new();
+        if (!IsInsideGrid(start)) return visited;
 
-    bool IsInitialLevelSolvable(List<Vector2Int> targetHearts, HashSet<Vector2Int> obstacles)
-    {
-        HashSet<Vector2Int> visited = new HashSet<Vector2Int>();
-        Queue<Vector2Int> queue = new Queue<Vector2Int>();
-        Vector2Int start = new Vector2Int(0, 0);
+        Queue<Vector2Int> queue = new();
         queue.Enqueue(start);
         visited.Add(start);
-
-        Vector2Int[] directions = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
 
         while (queue.Count > 0)
         {
             Vector2Int current = queue.Dequeue();
-            foreach (Vector2Int dir in directions)
+
+            foreach (Vector2Int dir in Directions)
             {
                 Vector2Int next = current + dir;
-                if (!IsInsideGrid(next) || visited.Contains(next) || obstacles.Contains(next))
-                    continue;
+                if (!IsInsideGrid(next) || visited.Contains(next) || isBlocked(next)) continue;
 
                 visited.Add(next);
                 queue.Enqueue(next);
             }
         }
 
-        foreach (Vector2Int heart in targetHearts)
-        {
-            if (!visited.Contains(heart)) return false;
-        }
-        return true;
+        return visited;
     }
 
-    GameObject GenerateAt(int x, int y, GameObject type)
+    private Vector3 GridToWorld(Vector2Int coord)
     {
-        Vector3 spawnPosition = new Vector3(FirstPosition.x + x * tileSize, FirstPosition.y + y * tileSize, 0);
-        GameObject spawnTile = Instantiate(type, spawnPosition, Quaternion.identity);
-        spawnTile.transform.parent = this.transform;
-        return spawnTile;
+        return new Vector3(FirstPosition.x + coord.x * tileSize, FirstPosition.y + coord.y * tileSize, 0f);
     }
 
-    void MoveTo(float x, float y, GameObject obj)
+    private GameObject GenerateAt(int x, int y, GameObject prefab)
     {
-        Vector3 newPosition = new Vector3(FirstPosition.x + x * tileSize, FirstPosition.y + (y - 0.5f) * tileSize, obj.transform.position.z);
-        obj.transform.position = newPosition;
+        Vector3 spawnPosition = GridToWorld(new Vector2Int(x, y));
+        GameObject spawned = Instantiate(prefab, spawnPosition, Quaternion.identity);
+        spawned.transform.SetParent(levelRoot, true);
+        return spawned;
     }
 }

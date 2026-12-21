@@ -14,7 +14,8 @@ public static class SharedVariables
                 _settings = Resources.Load<GameSettings>("Settings");
                 if (_settings == null)
                 {
-                    Debug.LogError("Не найден файл Settings в папке Resources!");
+                    Debug.LogError("Не найден файл Settings в папке Resources! Используются настройки по умолчанию.");
+                    _settings = ScriptableObject.CreateInstance<GameSettings>();
                 }
             }
             return _settings;
@@ -24,7 +25,7 @@ public static class SharedVariables
     }
 
     // Настройки уровня (читаются из ScriptableObject)
-    public static float сellSize => Settings.cellSize;
+    public static float cellSize => Settings.cellSize;
     public static int gridHeight => Settings.gridHeight;
     public static int gridWidth => Settings.gridWidth;
     public static float timeToDeleteFloor => Settings.timeToDeleteFloor;
@@ -43,6 +44,6 @@ public static class SharedVariables
     public static LayerMask stoneLayer => Settings.stoneLayer;
 
     // Динамические данные текущей сессии (их лучше оставить в памяти, а не в ассете)
-    public static string PlayerName;
-    public static string LastTime;
+    public static string PlayerName = "";
+    public static string LastTime = "";
 }

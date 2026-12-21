@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: 5424956558607602553}
   - component: {fileID: -247569952034517982}
   - component: {fileID: -455853870752661003}
+  - component: {fileID: 2855308253678771226}
   m_Layer: 0
   m_Name: Sprite_Player
   m_TagString: Player
@@ -31,7 +32,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.59, y: 0.53099996, z: 0.17234212}
+  m_LocalScale: {x: 0.95, y: 0.85499996, z: 0.27750003}
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 5442525112365360181}
@@ -126,7 +127,7 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0.06443381}
+  m_Offset: {x: 0, y: -0.10522565}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
@@ -136,7 +137,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 1, y: 1.452312}
+  m_Size: {x: 1, y: 0.9094017}
   m_EdgeRadius: 0
 --- !u!50 &5424956558607602553
 Rigidbody2D:
@@ -177,7 +178,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ad7c1d5d32718b44a9bb4322853f4a68, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  moveSpeed: 5
   movePoint: {fileID: 5442525112365360181}
 --- !u!114 &-455853870752661003
 MonoBehaviour:
@@ -186,12 +186,25 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3045421369116251895}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 59bc3cb93318a9740beb8fc01b3fc1ee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   artType: 4
+--- !u!114 &2855308253678771226
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3045421369116251895}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 733430f965352ad41b8915866ca7f462, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  frameRate: 6
 --- !u!1 &8380040521490161841
 GameObject:
   m_ObjectHideFlags: 0

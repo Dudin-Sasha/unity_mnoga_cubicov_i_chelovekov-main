@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 595918637707376296}
   - component: {fileID: -6270655168358927259}
   - component: {fileID: -5489199872756139559}
+  - component: {fileID: 6729984473224052704}
   m_Layer: 0
   m_Name: Sprite_Heart
   m_TagString: Heart
@@ -142,9 +143,24 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1829107025150291011}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 59bc3cb93318a9740beb8fc01b3fc1ee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   artType: 2
+--- !u!114 &6729984473224052704
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1829107025150291011}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a3e35d1358b49f438b1284b36f5e9aa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  frameDuration: 0.08
+  pauseBetweenShines: 1.8
+  randomStartOffset: 1

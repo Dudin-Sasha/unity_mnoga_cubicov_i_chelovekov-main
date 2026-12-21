@@ -1,51 +1,54 @@
 using UnityEngine;
 
-public static class GameManager{
-    public static string causeOfDeath;
-    public static void ResetReason()
+public enum DeathCause
+{
+    None,
+    Stone,
+    Fall,
+    NoPath
+}
+
+public static class GameManager
+{
+    public static DeathCause CauseOfDeath { get; private set; }
+    public static bool IsGameOver { get; private set; }
+
+    public static void Reset()
     {
-        causeOfDeath = "";
+        CauseOfDeath = DeathCause.None;
+        IsGameOver = false;
     }
 
-    public static void FallPlayer()
-    {
-        causeOfDeath = "fall";
-        toScene();
-    }
+    public static void FallPlayer() => EndGame(DeathCause.Fall);
 
-    public static void SmashPlayer()
-    {
-        causeOfDeath = "stone";
-        toScene();
-    }
+    public static void SmashPlayer() => EndGame(DeathCause.Stone);
+
+    public static void NoPathPlayer() => EndGame(DeathCause.NoPath);
 
     public static void WinPlayer(string time)
     {
-        causeOfDeath = "none";
+        if (IsGameOver) return;
         SharedVariables.LastTime = time;
         SaveResult(time);
-        toScene();
-    }
-    
-    public static void NoPathPlayer()
-    {
-        causeOfDeath = "NoPath";
-        toScene();
+        EndGame(DeathCause.None);
     }
 
-    private static void toScene()
+    private static void EndGame(DeathCause cause)
     {
+        if (IsGameOver) return;
+        IsGameOver = true;
+        CauseOfDeath = cause;
         SceneLoader.Instance.FadeToScene("EndScreen");
     }
 
     private static void SaveResult(string time)
     {
-        string name = SharedVariables.PlayerName;
-        Debug.Log("это просто заглушка ехехехе");
+        Debug.Log($"Результат: {SharedVariables.PlayerName}, время {time} — это пока заглушка");
     }
-    public static string FormatTime(float t)
+
+    public static string FormatTime(float time)
     {
-        int s = Mathf.FloorToInt(t);
-        return $"{s / 60:00}:{s % 60:00}";
-    }    
+        int totalSeconds = Mathf.FloorToInt(time);
+        return $"{totalSeconds / 60:00}:{totalSeconds % 60:00}";
+    }
 }

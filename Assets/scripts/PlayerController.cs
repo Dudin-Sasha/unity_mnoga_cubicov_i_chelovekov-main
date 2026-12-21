@@ -1,132 +1,184 @@
-﻿using System.Collections;
-using Unity.Mathematics;
-using UnityEngine;
 using TMPro;
-using Unity.VisualScripting;
+using UnityEngine;
 
-
-
-public class playerController : MonoBehaviour
+public class PlayerController : MonoBehaviour
 {
-    private TextMeshProUGUI _timer;
-    private TextMeshProUGUI _name;
-
-    [SerializeField] private float moveSpeed;
-    [SerializeField] private Transform movePoint;         // Вспомогательная точка-таргет
-    private LayerMask obstaclesLayer;    // Слои объектов, через которые нельзя пройти
-    private LayerMask floorLayer;  
+    private const float ArriveThreshold = 0.001f;
+    [SerializeField] private Transform movePoint;
+    [SerializeField] private PlayerAnimator PA;
+    private TextMeshProUGUI timerText;
+    private TextMeshProUGUI scoreText;
+    private LayerMask obstacleLayers;
+    private LayerMask floorLayer;
     private int heartsCount;
     private int currentScore;
-    private bool isMoving = false;
-    private bool firstStep = true; 
-    private float tileSize; 
-    private bool isLose = false;
+    private int displayedSecond;
+    private float tileSize;
+    private float moveSpeed;
+    private float elapsedTime;
+    private bool timerRunning;
+    private bool firstStep = true;
+    private bool needsTileCheck;
+
+    private bool IsMoving => Vector3.Distance(transform.position, movePoint.position) > ArriveThreshold;
+
+    private void Awake()
+    {
+        PA = GetComponent<PlayerAnimator>();
+    }
 
     private void Start()
     {
-        currentScore = 0;
-        heartsCount = SharedVariables.heartsCount;
-        floorLayer = SharedVariables.floorLayer;
-        obstaclesLayer = SharedVariables.stoneLayer;
-        tileSize = SharedVariables.сellSize; 
-        moveSpeed = SharedVariables.playerSpeed;
+        InitSettings();
+        InitUI();
 
-        movePoint.parent = null;
-        movePoint.position = transform.position;
-
-        _name = GameObject.Find("Name").GetComponent<TextMeshProUGUI>();
-        _name.text = SharedVariables.PlayerName;
-        _timer = GameObject.Find("Timer").GetComponent<TextMeshProUGUI>();
-
-        GameManager.ResetReason();
-        LevelGenerator.Instance.OnTileStepped(transform.position, transform.position);
+        GameManager.Reset();
+        LevelGenerator.Instance.OnTileStepped(transform.position);
     }
 
     private void Update()
     {
+        if (GameManager.IsGameOver)
+        {
+            PA.UpdateAnimation(Vector2.zero);
+            return;
+        }
+
+        UpdateTimer();
+        MoveToTargetPoint();
+
+        if (IsMoving) return;
+
+        ProcessArrivedTile();
+        TryStartNextStep();
+    }
+
+    private void InitSettings()
+    {
+        tileSize = SharedVariables.cellSize;
+        moveSpeed = SharedVariables.playerSpeed;
+        heartsCount = LevelGenerator.Instance.HeartsCount;
+        floorLayer = SharedVariables.floorLayer;
+        obstacleLayers = SharedVariables.stoneLayer;
+
+        movePoint.SetParent(null);
+        movePoint.position = transform.position;
+    }
+    private void InitUI()
+    {
+        GameObject.Find("Name").GetComponent<TextMeshProUGUI>().text = SharedVariables.PlayerName;
+        timerText = GameObject.Find("Timer").GetComponent<TextMeshProUGUI>();
+        scoreText = GameObject.Find("Score").GetComponent<TextMeshProUGUI>();
+
+        scoreText.text = $"собрано {currentScore} сердец";
+        timerText.text = GameManager.FormatTime(0f);
+    }
+
+    private void MoveToTargetPoint()
+    {
+        Vector3 toTarget = movePoint.position - transform.position;
+
+        if (toTarget.sqrMagnitude <= ArriveThreshold * ArriveThreshold)
+        {
+            transform.position = movePoint.position;
+            PA?.UpdateAnimation(Vector2.zero);
+            return;
+        }
+
         transform.position = Vector3.MoveTowards(transform.position, movePoint.position, moveSpeed * Time.deltaTime);
-
-        if (Vector3.Distance(transform.position, movePoint.position) <= 0.05f && !isMoving)
-        {
-            if (!IsOnFloor(transform.position) && !isLose)
-            {
-                isLose = true;
-                GameManager.FallPlayer();
-                return;
-            }
-
-            float inputX = Input.GetAxisRaw("Horizontal"); 
-            float inputY = Input.GetAxisRaw("Vertical"); 
-            if (inputX != 0) inputY = 0;
-
-            if (inputX != 0 || inputY != 0)
-            {
-                Vector3 targetPosition = movePoint.position + new Vector3(inputX * tileSize, inputY * tileSize, 0f);
-                if (!IsObstacleAt(targetPosition)) StartCoroutine(MoveToGrid(targetPosition));
-                if (firstStep) StartCoroutine(StartTimer());
-            }
-        }
+        PA?.UpdateAnimation(toTarget.normalized);
     }
-    private IEnumerator StartTimer()
-    {
-        firstStep = false;
-        int seconds = 0;
-        while (true)
-        {
-            yield return new WaitForSeconds(1f);
-            _timer.text = GameManager.FormatTime(++seconds);
-        }
-    }
-    private IEnumerator MoveToGrid(Vector3 targetPos)
-    {
-        isMoving = true;
-        movePoint.position = targetPos;
 
-        while (Vector3.Distance(transform.position, movePoint.position) > 0.001f)
+    private void ProcessArrivedTile()
+    {
+        if (!IsOnFloor(transform.position))
         {
-            yield return null;
+            GameManager.FallPlayer();
+            return;
         }
 
-        transform.position = targetPos;
-        isMoving = false;
+        if (!needsTileCheck) return;
 
-        // Ждём конец кадра, чтобы сработал OnTriggerEnter2D (если на этой клетке было сердце)
-        yield return new WaitForEndOfFrame();
+        needsTileCheck = false;
+        LevelGenerator.Instance.OnTileStepped(transform.position);
+    }
 
-        // Если игра ещё не окончена (игрок не выиграл и не умер от камня)
-        if (!isLose && LevelGenerator.Instance != null)
+    private void TryStartNextStep()
+    {
+        if (GameManager.IsGameOver) return;
+
+        Vector2 direction = ReadInputDirection();
+        if (direction == Vector2.zero) return;
+
+        if (firstStep)
         {
-            LevelGenerator.Instance.OnTileStepped(transform.position, transform.position);
+            firstStep = false;
+            timerRunning = true;
+        }
+
+        Vector3 targetPosition = movePoint.position + (Vector3)(direction * tileSize);
+        if (IsObstacleAt(targetPosition))
+        {
+            PA?.UpdateAnimation(direction);
+            return;
+        }
+
+        movePoint.position = targetPosition;
+        needsTileCheck = true;
+    }
+
+    private Vector2 ReadInputDirection()
+    {
+        float x = Input.GetAxisRaw("Horizontal");
+        float y = Input.GetAxisRaw("Vertical");
+
+        if (x != 0f) return new Vector2(Mathf.Sign(x), 0f);
+        if (y != 0f) return new Vector2(0f, Mathf.Sign(y));
+        return Vector2.zero;
+    }
+
+    private void UpdateTimer()
+    {
+        if (!timerRunning) return;
+
+        elapsedTime += Time.deltaTime;
+        int second = Mathf.FloorToInt(elapsedTime);
+        if (second != displayedSecond)
+        {
+            displayedSecond = second;
+            timerText.text = GameManager.FormatTime(elapsedTime);
         }
     }
 
-    private bool IsOnFloor(Vector3 pos)
-    {
-        return Physics2D.OverlapPoint(pos, floorLayer) != null;
-    }
+    private bool IsOnFloor(Vector3 position) =>
+        Physics2D.OverlapPoint(position, floorLayer) != null;
 
-    private bool IsObstacleAt(Vector3 targetPos)
-    {
-        return Physics2D.OverlapCircle(targetPos, tileSize*0.45f, obstaclesLayer);
-    }
+    private bool IsObstacleAt(Vector3 position) =>
+        Physics2D.OverlapCircle(position, tileSize * 0.45f, obstacleLayers) != null;
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
+        if (GameManager.IsGameOver) return;
+
         if (collision.CompareTag("Stone"))
         {
             GameManager.SmashPlayer();
-            // Debug.Log("тут должна быть ваша смерть");
         }
-        if (collision.CompareTag("Heart"))
+        else if (collision.CompareTag("Heart"))
         {
-            Debug.Log(++currentScore);
-            Destroy(collision.gameObject);
-            if(currentScore >= heartsCount)
-            {
-                GameManager.WinPlayer(_timer.text);
-            }
+            CollectHeart(collision.gameObject);
         }
-        
     }
 
+    private void CollectHeart(GameObject heart)
+    {
+        currentScore++;
+        scoreText.text = $"собрано {currentScore} сердец";
+        Destroy(heart);
+
+        if (currentScore >= heartsCount)
+        {
+            GameManager.WinPlayer(GameManager.FormatTime(elapsedTime));
+        }
+    }
 }

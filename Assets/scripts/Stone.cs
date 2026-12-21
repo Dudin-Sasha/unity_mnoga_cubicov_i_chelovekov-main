@@ -3,33 +3,39 @@ using UnityEngine;
 
 public class Stone : MonoBehaviour
 {
-    [Header("Настройки сетки и движения")]
-    [Tooltip("Размер одной клетки в юнитах (обычно 1)")]
+    private const float FallSpeed = 6f;
+    private const float FloorCheckRadius = 0.2f;
+
     private float gridSize;
-    private float fallSpeed = 6f;
-    private float fallDelay = 0.15f;
-    private LayerMask obstacleLayers;
+    private float fallDelay;
+    private LayerMask floorLayer;
+    private bool isFalling;
 
-    private bool isFalling = false;
-
-    private void Start() {
-        gridSize = SharedVariables.сellSize;
-        obstacleLayers = SharedVariables.floorLayer;
-    }
-    private void FixedUpdate()
+    private void Awake()
     {
-        if (isFalling) return;
-        if (IsCellBelowEmpty())
+        if (TryGetComponent(out Rigidbody2D body))
         {
-            StartCoroutine(FallRoutine());
+            body.useFullKinematicContacts = true;
         }
     }
 
+    private void Start()
+    {
+        gridSize = SharedVariables.cellSize;
+        fallDelay = SharedVariables.timeToStoneFall;
+        floorLayer = SharedVariables.floorLayer;
+    }
+
+    private void Update()
+    {
+        if (isFalling || !IsCellBelowEmpty()) return;
+        StartCoroutine(FallRoutine());
+    }
+
     private bool IsCellBelowEmpty()
-    { 
-        Vector2 targetCellCenter = (Vector2)transform.position + Vector2.down * gridSize;
-        Collider2D hit = Physics2D.OverlapCircle(targetCellCenter, 0.2f, obstacleLayers);
-        return hit == null;
+    {
+        Vector2 below = (Vector2)transform.position + Vector2.down * gridSize;
+        return Physics2D.OverlapCircle(below, FloorCheckRadius, floorLayer) == null;
     }
 
     private IEnumerator FallRoutine()
@@ -37,36 +43,40 @@ public class Stone : MonoBehaviour
         isFalling = true;
         yield return new WaitForSeconds(fallDelay);
 
+        LevelGenerator level = LevelGenerator.Instance;
+
         while (IsCellBelowEmpty())
         {
-            Vector3 startPos = transform.position;
-            Vector3 endPos = startPos + Vector3.down * gridSize;
+            Vector3 start = transform.position;
+            Vector3 end = start + Vector3.down * gridSize;
+            Vector2Int from = level.WorldToGrid(start);
+            Vector2Int to = level.WorldToGrid(end);
+
             float t = 0f;
             while (t < 1f)
             {
-                t += Time.deltaTime * (fallSpeed / gridSize);
-                transform.position = Vector3.Lerp(startPos, endPos, t);
+                t += Time.deltaTime * FallSpeed / gridSize;
+                transform.position = Vector3.Lerp(start, end, t);
                 yield return null;
-                // break;
+            }
+            transform.position = end;
+
+            level.OnStoneMoved(from, to);
+
+            if (!level.IsInsideGrid(to))
+            {
+                Destroy(gameObject);
+                yield break;
             }
         }
-        Vector3 startPos2 = transform.position;
-        Vector3 endPos2 = startPos2 + Vector3.down * gridSize;
-        float t2 = 0f;
-        while (t2 < 1f)
-        {
-            t2 += Time.deltaTime * (fallSpeed / gridSize);
-            transform.position = Vector3.Lerp(startPos2, endPos2, t2);
-            yield return null;
-        }
+
         isFalling = false;
     }
-
 
     private void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.red;
         Vector2 checkPos = (Vector2)transform.position + Vector2.down * gridSize;
-        Gizmos.DrawWireSphere(checkPos, 0.2f);
+        Gizmos.DrawWireSphere(checkPos, FloorCheckRadius);
     }
 }

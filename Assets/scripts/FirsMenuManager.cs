@@ -1,51 +1,38 @@
-using UnityEngine;
 using TMPro;
+using UnityEngine;
 using UnityEngine.UI;
-using UnityEditor.Tilemaps;
 
 public class FirsMenuManager : MonoBehaviour
 {
     [SerializeField] private Button targetButton;
-    private TMP_InputField nameField;
-    private SceneLoader SL;
-    private void Start() {
-        nameField = GameObject.Find("NameInput").GetComponent<TMP_InputField>();
+    [SerializeField] private TMP_InputField nameField;
 
-        SL = GameObject.Find("SceneFader").GetComponent<SceneLoader>();
+    private void Start()
+    {
+        if (nameField == null)
+        {
+            nameField = GameObject.Find("NameInput").GetComponent<TMP_InputField>();
+        }
     }
 
     public void StartGame()
     {
-        string name = nameField.text;
-        if (name.Length < 15 && name.Length > 1)
-        {
-            SetName(name);
-            SL.FadeToScene("Field");
-        }
-    }
-    private void SetName(string name)
-    {
-        try
-        {
-            SharedVariables.PlayerName = name;
-            Debug.Log($"Имя {name} сохранено");
-        }
-        catch (System.Exception e)
-        {
-            Debug.Log($"не сохранено с ошибкой: {e}");
-            throw;
-        }
+        string playerName = nameField.text.Trim();
+        if (playerName.Length <= 1 || playerName.Length >= 15) return;
+        if (SceneLoader.Instance == null) return;
 
+        SharedVariables.PlayerName = playerName;
+        Debug.Log($"Имя {playerName} сохранено");
+        SceneLoader.Instance.FadeToScene("Field");
     }
+
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+        if (!Input.GetKeyDown(KeyCode.Return) && !Input.GetKeyDown(KeyCode.KeypadEnter)) return;
+
+        if (targetButton != null && targetButton.gameObject.activeInHierarchy && targetButton.interactable)
         {
-            if (targetButton != null && targetButton.gameObject.activeInHierarchy && targetButton.interactable)
-            {
-                targetButton.onClick.Invoke();
-            }
+            targetButton.onClick.Invoke();
         }
     }
 }
-

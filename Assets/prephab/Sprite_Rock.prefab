@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: -4972786690487218608}
   - component: {fileID: -459963241857232343}
   - component: {fileID: 4297015249752483863}
+  - component: {fileID: -2698411471710976385}
   m_Layer: 3
   m_Name: Sprite_Rock
   m_TagString: Stone
@@ -188,4 +189,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 59bc3cb93318a9740beb8fc01b3fc1ee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  artType: 3
+--- !u!114 &-2698411471710976385
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3669912162012868316}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 82c7057f86fe36f41a15655197c08cdd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  artType: 1
